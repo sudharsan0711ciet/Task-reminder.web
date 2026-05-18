@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Task Reminder App</title>
+
+  <style>
+    body {
+      font-family: Goudy Stout;
+      background: linear-gradient(135deg, #01030f, #090111);
+      height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      background: rgb(214, 33, 187);
+      width: 350px;
+      margin: 80px auto;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 10px 25px rgba(77, 77, 39, 0.2);
+      text-align: center;
+    }
+
+    h2 {
+      color: #0de9f1d5;
+    }
+
+    input {
+      padding: 10px;
+      margin: 8px;
+      width: 80%;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    button {
+      padding: 10px;
+      background: #ff0000;
+      color: rgb(0, 0, 0);
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #92cb9b;
+    }
+
+    li {
+      margin: 10px;
+      list-style: none;
+      padding: 10px;
+      background: #ffffff;
+      color: rgb(0, 0, 0);
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    li:hover {
+      transform: scale(1.02);
+      transition: 0.2s;
+    }
+
+    li button {
+      background: red;
+      color: white;
+    }
+
+    small {
+      color: gray;
+    }
+
+    #emptyMsg {
+      color: rgb(0, 0, 0);
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <h2>🔔Task Reminder</h2>
+
+    <input type="text" id="taskInput" placeholder="Enter task"><br>
+    <input type="datetime-local" id="timeInput"><br>
+
+    <button onclick="addTask()">Add Task</button>
+
+    <ul id="taskList"></ul>
+
+    <p id="emptyMsg">No tasks available</p>
+  </div>
+
+  <script>
+    let tasks = [];
+
+    function loadTasks() {
+      let saved = localStorage.getItem("tasks");
+      if (saved) {
+        tasks = JSON.parse(saved);
+        if (tasks.length > 0) {
+          document.getElementById("emptyMsg").style.display = "none";
+        }
+        tasks.forEach(taskObj => {
+          displayTask(taskObj);
+          startReminder(taskObj);
+        });
+      }
+    }
+
+    loadTasks();
+
+    function addTask() {
+      let taskText = document.getElementById("taskInput").value;
+      let time = document.getElementById("timeInput").value;
+
+      if (taskText === "" || time === "") {
+        alert("Enter task and time");
+        return;
+      }
+
+      let taskObj = {
+        text: taskText,
+        time: time
+      };
+
+      tasks.push(taskObj);
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+
+      displayTask(taskObj);
+      startReminder(taskObj);
+
+      document.getElementById("taskInput").value = "";
+      document.getElementById("timeInput").value = "";
+
+      document.getElementById("emptyMsg").style.display = "none";
+    }
+
+    function displayTask(taskObj) {
+      let li = document.createElement("li");
+
+      li.innerHTML = `
+        <span>
+          ${taskObj.text}<br>
+          <small>${taskObj.time}</small>
+        </span>
+      `;
+
+      // Complete → Brown color
+      li.onclick = function () {
+        li.style.textDecoration = "line-through";
+        li.style.background = "#d2b48c";
+        li.style.color = "#000";
+      };
+
+      // Delete button
+      let btn = document.createElement("button");
+      btn.textContent = "Delete";
+
+      btn.onclick = function (e) {
+        e.stopPropagation();
+        li.remove();
+        tasks = tasks.filter(t => t !== taskObj);
+        localStorage.setItem("tasks", JSON.stringify(tasks));
+
+        if (tasks.length === 0) {
+          document.getElementById("emptyMsg").style.display = "block";
+        }
+      };
+
+      li.appendChild(btn);
+      document.getElementById("taskList").appendChild(li);
+    }
+
+    function startReminder(taskObj) {
+      let reminderTime = new Date(taskObj.time).getTime();
+      let currentTime = new Date().getTime();
+
+      let delay = reminderTime - currentTime;
+
+      if (delay > 0) {
+        setTimeout(function () {
+
+          let msg = new SpeechSynthesisUtterance("Reminder: " + taskObj.text);
+          speechSynthesis.speak(msg);
+
+          alert("Reminder: " + taskObj.text);
+
+        }, delay);
+      }
+    }
+
+    // Enter key support
+    document.getElementById("taskInput").addEventListener("keypress", function (e) {
+      if (e.key === "ENTER") {
+        addTask();
+      }
+    });
+  </script>
+
+</body>
+
+</html>
